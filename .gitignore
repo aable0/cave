@@ -1,0 +1,28 @@
+# Local runtime data and secrets
+tmp/
+.env
+# Machine-specific make settings (DEPLOY_HOST, DEPLOY_DIR)
+local.mk
+# Local notes: decisions log, your own deploy runbook. Never published.
+docs/
+*.db
+*.db-shm
+*.db-wal
+
+# Go build artifacts
+/server
+/bin/
+*.test
+*.out
+
+# Frontend
+frontend/node_modules/
+# Build output is ignored, except the placeholder that lets `//go:embed
+# all:dist` compile before the frontend has been built.
+frontend/dist/*
+!frontend/dist/.gitkeep
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/

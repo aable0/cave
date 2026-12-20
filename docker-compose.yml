@@ -1,0 +1,37 @@
+# Runs Cave with Docker Compose, next to a .env made from .env.example.
+#
+# On the server, from a clone of the repository:  docker compose up -d --build
+# Or build elsewhere and send the image over ssh:  make deploy
+# Nothing is pulled from a registry.
+
+services:
+  cave:
+    image: cave:latest
+    build: .
+    # The image is built here or loaded by `make deploy`. Without this, a
+    # missing image would be looked up on Docker Hub under the same name.
+    pull_policy: never
+    container_name: cave
+    restart: unless-stopped
+    # Must own ./data on the host (`id -u` and `id -g` of its owner).
+    user: "${CAVE_UID:-1000}:${CAVE_GID:-1000}"
+    # Secrets and optional settings (APP_PASSWORD, SESSION_SECRET, ...).
+    env_file: .env
+    # Fixed inside the container, whatever .env says: the port mapping, the
+    # volume and the health check below rely on them.
+    environment:
+      PORT: "8080"
+      DATA_DIR: /data
+    ports:
+      # Published on one host address only, so the app is not reachable on
+      # every network the server is on. Put an HTTPS reverse proxy in front.
+      - "${CAVE_BIND_IP:?Set CAVE_BIND_IP in .env to the host address to publish on, such as 127.0.0.1}:${CAVE_HOST_PORT:-8080}:8080"
+    volumes:
+      # The SQLite database and every uploaded file. Back this up.
+      - ./data:/data
+    healthcheck:
+      test: ["CMD", "/cave", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

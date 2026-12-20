@@ -1,0 +1,159 @@
+@import "tailwindcss";
+
+/*
+  Design tokens. Cave is a dark room with one lamp: cool basalt greys for
+  every surface, warm chalk for text, and a single lamp-yellow that marks
+  what is playing and the one primary action on screen. Nothing else is
+  allowed to be yellow.
+
+  "static" emits every token as a CSS variable even when no class uses it:
+  the waveform canvas reads --color-wave and --color-lamp from script.
+*/
+@theme static {
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --color-ground: #14171c; /* page */
+  --color-surface: #1b1f26; /* player bar, dialogs, inputs */
+  --color-raised: #262b34; /* hover, chips */
+  --color-line: #323844; /* hairlines, control borders */
+  --color-chalk: #ece9e2; /* text */
+  --color-muted: #9da4b0; /* secondary text */
+  --color-faint: #6f7783; /* tertiary text, placeholders */
+  --color-wave: #566072; /* unplayed waveform bars (read by the canvas) */
+  --color-lamp: #f4b942; /* playing + primary action */
+  --color-lamp-bright: #ffd071;
+  --color-ink: #1c1503; /* text on lamp */
+  --color-danger: #f27d70;
+}
+
+/*
+  Safe areas (notch, rounded corners, home indicator). Layout reads these
+  variables and never env() directly: one place to change, and a notch can be
+  simulated in any browser by overriding them on <html>.
+*/
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+}
+
+/* Side padding of the page column and the player bar: the usual gutter, or
+   the safe area when a landscape notch is wider than it. */
+@utility page-x {
+  padding-left: max(1rem, var(--safe-left));
+  padding-right: max(1rem, var(--safe-right));
+  @media (width >= 40rem) {
+    padding-left: max(1.5rem, var(--safe-left));
+    padding-right: max(1.5rem, var(--safe-right));
+  }
+}
+
+@layer base {
+  html {
+    background: var(--color-ground);
+    color: var(--color-chalk);
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Removes the 300ms double-tap delay on iOS for everything tappable. */
+  a,
+  button,
+  label,
+  input {
+    touch-action: manipulation;
+  }
+
+  button:not(:disabled),
+  label[for] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-lamp);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-lamp) 35%, transparent);
+  }
+}
+
+/*
+  Seek bar: a native range input, so it is keyboard- and screen-reader-
+  operable and draggable on touch for free. The input is 44px tall for
+  thumbs; only the 4px track is painted. --fill is set inline (0%..100%).
+*/
+.seek {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 2.75rem;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.seek:disabled {
+  cursor: default;
+}
+.seek::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    var(--color-lamp) var(--fill, 0%),
+    var(--color-line) var(--fill, 0%)
+  );
+}
+.seek::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-line);
+}
+.seek::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--color-lamp);
+}
+.seek::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--color-chalk);
+}
+.seek::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-chalk);
+}
+.seek:disabled::-webkit-slider-thumb {
+  visibility: hidden;
+}
+.seek:disabled::-moz-range-thumb {
+  visibility: hidden;
+}
+.seek:focus-visible {
+  outline-offset: -8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
