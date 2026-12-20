@@ -85,6 +85,11 @@ deploy:
 		$(call build_image,linux/$$arch)
 	ssh $(DEPLOY_HOST) 'mkdir -p $(DEPLOY_DIR)/data'
 	rsync docker-compose.yml $(DEPLOY_HOST):$(DEPLOY_DIR)/docker-compose.yml
-	docker save $(IMAGE) | gzip | ssh $(DEPLOY_HOST) 'gunzip | docker load'
-	ssh $(DEPLOY_HOST) 'cd $(DEPLOY_DIR) && docker compose up -d && docker image prune -f'
+	old=$$(ssh $(DEPLOY_HOST) "docker image inspect --format '{{.Id}}' $(IMAGE)" 2>/dev/null); \
+	docker save $(IMAGE) | gzip | ssh $(DEPLOY_HOST) 'gunzip | docker load' \
+	&& ssh $(DEPLOY_HOST) 'cd $(DEPLOY_DIR) && docker compose up -d' \
+	&& new=$$(ssh $(DEPLOY_HOST) "docker image inspect --format '{{.Id}}' $(IMAGE)") \
+	&& if [ -n "$$old" ] && [ "$$old" != "$$new" ]; then \
+		ssh $(DEPLOY_HOST) "docker image rm $$old" || echo "Could not remove the previous $(IMAGE) ($$old)" >&2; \
+	fi
 	@echo "Deployed $(IMAGE) to $(DEPLOY_HOST):$(DEPLOY_DIR)"
